@@ -30,8 +30,8 @@
 <style>
 /* Layout: sticky order header + filter rail, product rows as wide cards with an inline size grid, fixed tally bar at the bottom */
 :root{
-  --bg:#f4f2f1; --surface:#ffffff; --sunk:#ece8e6; --line:#ddd6d3; --fg:#1c1515; --muted:#6f6464;
-  --red:#7d1518; --red-ink:#ffffff; --red-soft:#f4e3e2; --ok:#1f7a4d; --ok-soft:#e3f2ea; --warn:#9a6200;
+  --bg:#f3f3f1; --surface:#ffffff; --sunk:#e9e8e5; --line:#d9d7d2; --fg:#161615; --muted:#66645f;
+  --red:#a63a17; --red-ink:#ffffff; --red-soft:#f6e4dc; --ok:#1f7a4d; --ok-soft:#e3f2ea; --warn:#9a6200;
   --brand:#1d1d1b; --brand-ink:#ffffff; --brand-2:#000000;
   --f-disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -39,12 +39,12 @@
   --r:6px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#120d0d; --surface:#1c1515; --sunk:#271e1e; --line:#3a2d2d; --fg:#f0eaea; --muted:#a89a9a;
-  --red:#d2484f; --red-ink:#ffffff; --red-soft:#3d1a1c; --ok:#4cc38a; --ok-soft:#173326; --warn:#e0a640;
+  --bg:#111110; --surface:#1b1b1a; --sunk:#262624; --line:#393835; --fg:#efeeea; --muted:#a3a19b;
+  --red:#e0703f; --red-ink:#161615; --red-soft:#3a2318; --ok:#4cc38a; --ok-soft:#173326; --warn:#e0a640;
   --brand:#262624; --brand-ink:#ffffff; --brand-2:#0b0b0a; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#120d0d; --surface:#1c1515; --sunk:#271e1e; --line:#3a2d2d; --fg:#f0eaea; --muted:#a89a9a;
-  --red:#d2484f; --red-ink:#ffffff; --red-soft:#3d1a1c; --ok:#4cc38a; --ok-soft:#173326; --warn:#e0a640;
+  --bg:#111110; --surface:#1b1b1a; --sunk:#262624; --line:#393835; --fg:#efeeea; --muted:#a3a19b;
+  --red:#e0703f; --red-ink:#161615; --red-soft:#3a2318; --ok:#4cc38a; --ok-soft:#173326; --warn:#e0a640;
   --brand:#262624; --brand-ink:#ffffff; --brand-2:#0b0b0a; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -479,7 +479,7 @@ const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':
 
 // ---------- state ----------
 const DRAFT_KEY='dk-s28-draft-v1';
-let S = {sheet:'服裝-男', months:new Set(), q:'', only:false, qty:{}, dealer:{store:'',contact:'',phone:'',email:'',note:''}, editing:null, admin:null, open:new Set(), pic:{}, chain:false, br:[], bq:{}, cur:null};
+let S = {sheet:'生活系列', months:new Set(), q:'', only:false, qty:{}, dealer:{store:'',contact:'',phone:'',email:'',note:''}, editing:null, admin:null, open:new Set(), pic:{}, chain:false, br:[], bq:{}, cur:null};
 try{ const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'); if(d){ S.qty=d.qty||{}; S.dealer=Object.assign(S.dealer,d.dealer||{}); S.editing=d.editing||null; S.admin=d.admin||null; if(d.chain&&Array.isArray(d.br)&&d.br.length){ S.chain=true; S.br=d.br; S.bq=d.bq||{}; S.cur=S.br.some(b=>b.id===d.cur)?d.cur:S.br[0].id; } } }catch(e){}
 let saveT=null;
 function adminEditing(){ return !!(S.admin&&S.editing&&S.admin.oid===S.editing&&window.SDR_ADMIN?.on); }
@@ -1060,6 +1060,7 @@ $('#admin').addEventListener('click',async e=>{
 });
 
 // ---------- Excel order book ----------
+const SZ_ORDER=["FREE SIZE", "Small", "Large", "M/L", "L/XL", "XS", "S", "M", "L", "XL", "XXL", "5'2\"", "5'8\"", "6'0\"", "6'3\"", "6'6\"", "7'0\"", "7'6\"", "8'0\"", "8'6\"", "9'2\"", "9'6\"", "10'2\"", "11'0\""];
 const SIZE_COLS={"生活系列": ["FREE SIZE"], "Value Channel": ["FREE SIZE"], "旅行箱袋": ["FREE SIZE"], "帽款": ["FREE SIZE"], "衝浪": ["FREE SIZE", "XS", "S", "M", "L", "XL", "5'2\"", "5'8\"", "6'0\"", "6'3\"", "6'6\"", "7'0\"", "7'6\"", "8'0\"", "8'6\"", "9'2\"", "9'6\"", "10'2\"", "11'0\""], "單車": ["FREE SIZE", "Small", "Large", "M/L", "L/XL", "XS", "S", "M", "L", "XL", "XXL"]};
 function sheetSizes(sh){ const used=new Set(); ITEMS.filter(i=>i.sheet===sh).forEach(i=>i.sizes.forEach(z=>used.add(z))); const base=(SIZE_COLS[sh]||[]).filter(z=>used.has(z)); used.forEach(z=>{ if(!base.includes(z)) base.push(z); }); return base; }
 let ejP=null;
