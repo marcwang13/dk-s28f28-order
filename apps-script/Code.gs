@@ -35,7 +35,7 @@ const NOTIFY_TO = 'emerswhl-members@googlegroups.com';   // 11/11 起寄 EMERS W
 const REPLY_TO = 'emerswhlsystem.marc@gmail.com';   // 客人回信寄到系統信箱（群組只有系統能發文，不能當回信地址）
 
 const ORDER_HEAD = ['送出時間', '訂單編號', '經銷商／店名', '聯絡人', '電話', 'Email', '訂單備註', '款色數', '件數', '零售金額', '分店數', '分店', '狀態', '帳號 Email', '最後修改'];
-const LINE_HEAD = ['送出時間', '訂單編號', '經銷商／店名', '分店', '分頁', '月份', '款號', '色碼 SKU', '英文品名', '中文品名', '顏色', '尺寸', '數量', '台灣建議售價', '零售金額'];
+const LINE_HEAD = ['送出時間', '訂單編號', '經銷商／店名', '分店', '分頁', '月份', '款號', '色碼 SKU', '英文品名', '中文品名', '顏色', '尺寸', '數量', '原廠 MSRP(USD)', '零售金額'];
 
 // 管理者金鑰存在「專案設定 → 指令碼屬性」的 ADMIN_KEY（不寫在程式裡）
 function adminOk_(key) {
@@ -83,7 +83,7 @@ function doGet(e) {
     if (!adminOk_(p.key)) return json_({ error: 'forbidden' });
     return json_({ orders: listOrders_(SpreadsheetApp.getActiveSpreadsheet()) });
   }
-  return ContentService.createTextOutput('DAKINE S28F28 收單程式 v3 運作中');
+  return ContentService.createTextOutput('DAKINE S28/F28 線上訂貨 收單程式 v3 運作中');
 }
 
 function json_(o) {
@@ -257,7 +257,7 @@ function removeOid_(sh, oid) {
 }
 
 // ── 每張訂單一個分頁（分頁名＝經銷商／店名）──────────────────────────
-const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', 'XXL', '3XL', '4XL', 'FREE', 'FREE SIZE', 'F'];
+const SIZE_ORDER = ['FREE SIZE', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'M/L', 'L/XL', 'Small', 'Large', `5'2"`, `5'8"`, `6'0"`, `6'3"`, `6'6"`, `7'0"`, `7'6"`, `8'0"`, `8'6"`, `9'2"`, `9'6"`, `10'2"`, `11'0"`];
 const RESERVED_TABS = ['訂單', '明細', '_紀錄'];
 
 function sizeCmp_(a, b) {
@@ -310,14 +310,14 @@ function writeOrderTab_(ss, log, oid, m, rows) {
   const hasBranch = rows.some(r => r[3]);
 
   const info = [
-    ['DAKINE S28/F28 訂單', ''],
+    ['DAKINE S28/F28 線上訂貨 訂單', ''],
     ['訂單編號', oid],
     ['送出時間', m.t || ''],
     ['經銷商／店名', m.store || ''],
     ['聯絡人', [m.contact, m.phone, m.email].filter(Boolean).join('  ')],
     ['分店', m.branches || ''],
     ['備註', m.note || ''],
-    ['合計', `${m.styles || order.length} 款色、${m.qty || 0} 件、零售金額 NT$${Number(m.amount || 0).toLocaleString('en-US')}`],
+    ['合計', `${m.styles || order.length} 款色、${m.qty || 0} 件、原廠 MSRP 參考金額 $${Number(m.amount || 0).toLocaleString('en-US')}`],
     ['狀態', m.status || ''],
   ];
   sh.getRange(1, 1, info.length, 2).setValues(info);
@@ -326,7 +326,7 @@ function writeOrderTab_(ss, log, oid, m, rows) {
   sh.getRange(8, 2).setFontWeight('bold');
 
   const top = info.length + 2;
-  const head = (hasBranch ? ['分店'] : []).concat(['分頁', '月份', '款號', '色碼 SKU', '中文品名', '英文品名', '顏色'], sizes, ['件數', '台灣建議售價', '零售金額']);
+  const head = (hasBranch ? ['分店'] : []).concat(['分頁', '月份', '款號', '色碼 SKU', '中文品名', '英文品名', '顏色'], sizes, ['件數', '原廠 MSRP(USD)', '零售金額']);
   const body = order.map(k => {
     const g = groups[k], r = g.r;
     return (hasBranch ? [r[3]] : []).concat([r[4], r[5], r[6], r[7], r[9], r[8], r[10]], sizes.map(s => g.q[s] || ''), [g.qty, r[13], g.amt]);
@@ -416,7 +416,7 @@ function orderHtml_(d, rows, title, intro, footer) {
   const th = s => `<th style="background:#1d1d1b;color:#fff;padding:6px 8px;text-align:left;font-weight:600">${s}</th>`;
   return `<div style="font-family:Arial,'Microsoft JhengHei',sans-serif;font-size:14px;color:#222">
   <div style="background:#15181c;padding:18px 22px"><img src="https://emerswhl-restock.surge.sh/brand/logo-full.png" alt="EMERS-WHL TW" width="220" style="height:auto;width:220px;display:block;border:0"></div>
-  <h2 style="color:#1d1d1b;margin:0 0 8px">DAKINE S28/F28 ${esc(title)}</h2>
+  <h2 style="color:#1d1d1b;margin:0 0 8px">DAKINE S28/F28 線上訂貨 ${esc(title)}</h2>
   ${intro ? `<p style="margin:0 0 12px">${intro}</p>` : ''}
   <table style="border-collapse:collapse;margin-bottom:12px">
   <tr><td style="color:#666;padding:2px 12px 2px 0">訂單編號</td><td><b>${esc(d.oid)}</b></td></tr>
@@ -425,7 +425,7 @@ function orderHtml_(d, rows, title, intro, footer) {
   ${d.account ? `<tr><td style="color:#666;padding:2px 12px 2px 0">下單帳號</td><td>${esc(d.account)}</td></tr>` : ''}
   ${d.note ? `<tr><td style="color:#666;padding:2px 12px 2px 0">備註</td><td>${esc(d.note)}</td></tr>` : ''}
   ${(d.branches || []).length ? `<tr><td style="color:#666;padding:2px 12px 2px 0">分店</td><td>${esc(d.branches.map(b => b.name).join('、'))}</td></tr>` : ''}
-  <tr><td style="color:#666;padding:2px 12px 2px 0">合計</td><td><b>${fmt(d.styles)} 款色、${fmt(d.qty)} 件、零售金額 NT$${fmt(d.amount)}</b></td></tr>
+  <tr><td style="color:#666;padding:2px 12px 2px 0">合計</td><td><b>${fmt(d.styles)} 款色、${fmt(d.qty)} 件、原廠 MSRP 參考金額 $${fmt(d.amount)}</b></td></tr>
   </table>
   ${list.length ? `<table style="border-collapse:collapse;font-size:13px" border="1" bordercolor="#ddd" cellpadding="6">
   <tr>${hasBranch ? th('分店') : ''}${th('款號')}${th('品名')}${th('顏色')}${th('尺寸×數量')}${th('件數')}${th('零售金額')}</tr>${tr}</table>` : ''}
@@ -436,9 +436,9 @@ function notify_(ss, d, rows, isEdit, kindOverride, att) {
   if (!NOTIFY_TO) return;
   const fmt = n => Number(n || 0).toLocaleString('en-US');
   const kind = kindOverride || (isEdit ? '訂單修改' : '新訂單');
-  const subject = `【DAKINE S28F28 ${kind}】${d.store || '（未填店名）'}｜${fmt(d.qty)} 件｜NT$${fmt(d.amount)}`;
+  const subject = `【DAKINE S28/F28 線上訂貨 ${kind}】${d.store || '（未填店名）'}｜${fmt(d.qty)} 件｜US$${fmt(d.amount)}`;
   const html = orderHtml_(d, rows, kind, '', `<p><a href="${ss.getUrl()}" style="color:#1d1d1b">開啟 Google 試算表看完整訂單</a></p>`);
-  const msg = { to: NOTIFY_TO, subject: subject, htmlBody: html, name: 'DAKINE S28F28 線上訂貨' };
+  const msg = { to: NOTIFY_TO, subject: subject, htmlBody: html, name: 'DAKINE S28/F28 線上訂貨' };
   if (att) msg.attachments = [att];
   MailApp.sendEmail(msg);
 }
@@ -447,14 +447,14 @@ function notify_(ss, d, rows, isEdit, kindOverride, att) {
 function customerMail_(d, rows, kind, to, att) {
   if (!to) return;
   const intro = kind === '訂單已由業務取消'
-    ? 'Dakine 業務已取消這張訂單，以下是原本的內容供您留存。如有疑問請直接回覆此信。'
+    ? 'DAKINE 業務已取消這張訂單，以下是原本的內容供您留存。如有疑問請直接回覆此信。'
     : kind === '訂單已取消'
-    ? '您的這張訂單已經取消，以下是原本的內容供您留存。如非本人操作，請盡快聯絡 Dakine 業務。'
+    ? '您的這張訂單已經取消，以下是原本的內容供您留存。如非本人操作，請盡快聯絡 DAKINE 業務。'
     : kind === '訂單已由業務調整'
-    ? `Dakine 業務已依雙方討論調整這張訂單，以下是調整後的內容。${att ? '最新的 Excel 訂單本在附件。' : ''}如有疑問請直接回覆此信。`
+    ? `DAKINE 業務已依雙方討論調整這張訂單，以下是調整後的內容。${att ? '最新的 Excel 訂單本在附件。' : ''}如有疑問請直接回覆此信。`
     : `感謝您的訂購，${kind === '訂單已更新' ? '訂單已更新為以下內容' : '我們已收到您的訂單'}。${att ? '完整的 Excel 訂單本在附件。' : ''}如需修改或刪除，請到下單網站的「我的訂單」操作。`;
-  const html = orderHtml_(d, rows, kind, intro, '<p style="color:#888;font-size:12px">此信由系統自動寄出，有任何問題請直接回覆此信或聯絡 Dakine 業務。</p>');
-  const msg = { to: to, subject: `【DAKINE S28/F28】${kind}｜${d.oid}`, htmlBody: html, name: 'DAKINE 台灣', replyTo: REPLY_TO };
+  const html = orderHtml_(d, rows, kind, intro, '<p style="color:#888;font-size:12px">此信由系統自動寄出，有任何問題請直接回覆此信或聯絡 DAKINE 業務。</p>');
+  const msg = { to: to, subject: `【DAKINE S28/F28 線上訂貨】${kind}｜${d.oid}`, htmlBody: html, name: 'DAKINE 台灣', replyTo: REPLY_TO };
   if (att) msg.attachments = [att];
   MailApp.sendEmail(msg);
 }
